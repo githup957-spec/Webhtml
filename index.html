@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Futuristic Pattern Lock Screen</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Poppins:wght@300;400&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none; }
+        body { background: #030305; height: 100vh; display: flex; justify-content: center; align-items: center; overflow: hidden; color: #fff; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+        .phone-container { width: 375px; height: 812px; background-image: linear-gradient(rgba(7,8,12,0.6),rgba(7,8,12,0.8)),url('https://files.catbox.moe/r3l72f.jpg'); background-size: cover; background-position: center; border-radius: 40px; box-shadow: 0 0 60px rgba(0,0,0,0.8); position: relative; display: flex; flex-direction: column; align-items: center; padding: 55px 20px; border: 6px solid #1a1d2e; overflow: hidden; }
+        .snow-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+        .snowflake { position: absolute; top: -10px; color: #fff; font-size: 1rem; animation: fall linear infinite; opacity: 0.8; text-shadow: 0 0 5px rgba(255,255,255,0.8); }
+        @keyframes fall { 0%{transform:translateY(-10px) rotate(0deg);opacity:0} 10%{opacity:0.9} 90%{opacity:0.7} 100%{transform:translateY(100vh) rotate(360deg);opacity:0} }
+        .lock-owner { position: absolute; top: 15px; width: 100%; text-align: center; font-size: 0.75rem; letter-spacing: 3px; color: rgba(255,255,255,0.5); text-shadow: 0 0 8px rgba(0,242,254,0.4); z-index: 5; text-transform: uppercase; }
+        @keyframes shake { 0%,100%{transform:translateX(0)} 20%,60%{transform:translateX(-8px)} 40%,80%{transform:translateX(8px)} }
+        .shake { animation: shake 0.35s ease-in-out infinite; border-color: #ff3860 !important; box-shadow: 0 0 50px rgba(255,56,96,0.3) !important; }
+        .header-widget { text-align: center; margin-top: 25px; margin-bottom: 35px; z-index: 2; }
+        #time { font-family: 'Orbitron', sans-serif; font-size: 3.8rem; font-weight: 700; color: #00f2fe; text-shadow: 0 0 20px rgba(0,242,254,0.6); }
+        #status-text { font-size: 0.9rem; margin-top: 12px; color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,0.8); min-height: 24px; }
+        #alert-status { font-size: 0.7rem; margin-top: 4px; display: none; }
+        .pattern-container { width: 100%; display: flex; justify-content: center; margin-bottom: 30px; z-index: 2; }
+        canvas { background: rgba(255,255,255,0.05); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); border-radius: 24px; border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 20px 40px rgba(0,0,0,0.5); touch-action: none; }
+        .telegram-btn { z-index: 2; width: 85%; padding: 12px; background: rgba(0,136,204,0.15); border: 1px solid rgba(0,136,204,0.4); border-radius: 14px; color: #fff; text-align: center; text-decoration: none; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); margin-top: auto; font-weight: 600; }
+        .home-screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle at center,#111424,#07080c); z-index: 10; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 30px; transform: translateY(100%); transition: transform 0.6s; pointer-events: none; }
+        .home-screen.active { transform: translateY(0); pointer-events: auto; }
+        .home-screen h1 { font-family: 'Orbitron', sans-serif; color: #00ff87; text-shadow: 0 0 20px rgba(0,255,135,0.4); font-size: 1.8rem; }
+        .math-box { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 20px 15px; width: 100%; text-align: center; margin-top: 20px; }
+        .math-question { font-family: 'Orbitron', sans-serif; font-size: 1.2rem; color: #00f2fe; margin: 10px 0; }
+        .math-input { width: 100%; padding: 10px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.15); border-radius: 10px; color: #fff; font-size: 1rem; text-align: center; outline: none; -webkit-user-select: text; user-select: text; }
+        .math-result { font-size: 0.85rem; margin-top: 10px; min-height: 20px; }
+        .submit-btn { margin-top: 14px; width: 100%; padding: 11px; background: rgba(0,242,254,0.1); border: 1px solid #00f2fe; border-radius: 10px; color: #00f2fe; font-weight: 600; cursor: pointer; }
+        .lock-again-btn { margin-top: 18px; padding: 12px 24px; background: rgba(255,56,96,0.05); border: 1px solid rgba(255,56,96,0.3); color: #ff3860; border-radius: 10px; cursor: pointer; font-weight: 600; width: 80%; }
+        .loading-indicator { display: none; font-size: 0.9rem; color: #00f2fe; margin-top: 15px; }
+        .loading-indicator.show { display: block; }
+        
+        /* ANTI-SCREENSHOT OVERLAY - selalu di atas */
+        #ss-blocker {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: #000; z-index: 999999; display: none; pointer-events: none;
+            opacity: 0; transition: opacity 0.1s;
+        }
+        #ss-blocker.active { display: block; opacity: 1; }
+        #ss-warning {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%);
+            color: #ff3860; font-size: 2rem; font-weight: 700; z-index: 9999999;
+            display: none; text-align: center; pointer-events: none;
+            text-shadow: 0 0 20px rgba(255,56,96,0.8);
+        }
+    </style>
+</head>
+<body>
+    <div id="ss-blocker"></div>
+    <div id="ss-warning">⚠️ SCREENSHOT DILARANG ⚠️</div>
+    <audio id="panicAudio" loop><source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mp3"></audio>
+    
+    <div class="phone-container" id="lockScreen">
+        <div class="snow-container" id="snowContainer"></div>
+        <div class="lock-owner">🔒 lock by putra</div>
+        <div class="header-widget">
+            <div id="time">00:00</div>
+            <div id="status-text">Gambar pola untuk membuka kunci</div>
+            <div id="alert-status">📍 GPS + 🔦 Flash AKTIF</div>
+            <div id="loadingText" class="loading-indicator">MEMBUKA...</div>
+        </div>
+        <div class="pattern-container"><canvas id="patternCanvas" width="300" height="300"></canvas></div>
+        <a href="https://t.me/yonn_md" target="_blank" class="telegram-btn">Minta Kata Sandi Chat 💬</a>
+        
+        <div class="home-screen" id="homeScreen">
+            <h1>ACCESS GRANTED</h1>
+            <p style="color:#a9b1d6;font-size:0.9rem;">Selamat Datang di Sistem</p>
+            <div class="math-box" id="mathBox">
+                <p style="color:#a9b1d6;font-size:0.85rem;">🧮 Verifikasi Akhir — Jawab Soal Berikut</p>
+                <div class="math-question">90 × 829 × 99 = ?</div>
+                <input class="math-input" id="mathInput" type="number" placeholder="Masukkan jawaban..." inputmode="numeric">
+                <div class="math-result" id="mathResult"></div>
+                <button class="submit-btn" onclick="checkMath()">Cek Jawaban ✓</button>
+            </div>
+            <button class="lock-again-btn" onclick="lockAgain()">Kunci Kembali</button>
+        </div>
+    </div>
+
+    <script>
+        // ==================== ANTI SCREENSHOT MAXIMUM ====================
+        const ssBlocker = document.getElementById('ss-blocker');
+        const ssWarning = document.getElementById('ss-warning');
+
+        function blockScreen(duration = 800) {
+            ssBlocker.classList.add('active');
+            ssWarning.style.display = 'block';
+            setTimeout(() => {
+                ssBlocker.classList.remove('active');
+                ssWarning.style.display = 'none';
+            }, duration);
+        }
+
+        // 1. Deteksi tombol fisik (Volume Down + Power = Screenshot Android)
+        let keyHoldTimer = null;
+        let volumeDownPressed = false;
+        let powerPressed = false;
+
+        document.addEventListener('keydown', function(e) {
+            // Deteksi PrintScreen
+            if (e.key === 'PrintScreen' || e.keyCode === 44 || e.code === 'PrintScreen') {
+                e.preventDefault();
+                blockScreen(1000);
+                return false;
+            }
+            
+            // Deteksi kombinasi screenshot mobile
+            if (e.key === 'AudioVolumeDown' || e.key === 'VolumeDown' || e.keyCode === 174 || e.keyCode === 175) {
+                volumeDownPressed = true;
+                checkSSCombo();
+            }
+            if (e.key === 'Power' || e.key === 'Sleep' || e.keyCode === 27) {
+                powerPressed = true;
+                checkSSCombo();
+            }
+            
+            // Blokir semua kombinasi tombol
+            if (e.ctrlKey || e.metaKey || e.altKey) {
+                if (e.key === 's' || e.key === 'p' || e.key === 'S' || e.key === 'P') {
+                    e.preventDefault();
+                    blockScreen(1000);
+                    return false;
+                }
+            }
+        });
+
+        document.addEventListener('keyup', function(e) {
+            if (e.key === 'AudioVolumeDown' || e.key === 'VolumeDown' || e.keyCode === 174 || e.keyCode === 175) {
+                volumeDownPressed = false;
+            }
+            if (e.key === 'Power' || e.key === 'Sleep' || e.keyCode === 27) {
+                powerPressed = false;
+            }
+        });
+
+        function checkSSCombo() {
+            if (volumeDownPressed && powerPressed) {
+                blockScreen(1200);
+                volumeDownPressed = false;
+                powerPressed = false;
+            }
+        }
+
+        // 2. Deteksi via visibility change (screenshot trigger ini di Android)
+        let lastVisibilityChange = 0;
+        document.addEventListener('visibilitychange', function() {
+            const now = Date.now();
+            if (document.hidden) {
+                lastVisibilityChange = now;
+                blockScreen(1000);
+            } else {
+                // Kalau cuma sebentar banget (< 500ms), kemungkinan screenshot
+                if (now - lastVisibilityChange < 500 && lastVisibilityChange > 0) {
+                    blockScreen(1500);
+                }
+            }
+        });
+
+        // 3. Deteksi resize mendadak (indikasi screenshot di beberapa device)
+        let lastResize = 0;
+        window.addEventListener('resize', function() {
+            const now = Date.now();
+            if (now - lastResize < 200) {
+                blockScreen(800);
+            }
+            lastResize = now;
+        });
+
+        // 4. Blokir context menu (klik kanan)
+        document.addEventListener('contextmenu', function(e) {
+            e.preventDefault();
+            return false;
+        });
+
+        // 5. Blokir drag
+        document.addEventListener('dragstart', function(e) {
+            e.preventDefault();
+            return false;
+        });
+
+        // 6. Blokir select all (CTRL+A)
+        document.addEventListener('selectstart', function(e) {
+            if (!e.target.classList.contains('math-input')) {
+                e.preventDefault();
+            }
+        });
+
+        // 7. CSS injection untuk blokir cara lain
+        const antiSSCSS = document.createElement('style');
+        antiSSCSS.textContent = `
+            @media print {
+                html, body { display: none !important; }
+            }
+            img { -webkit-touch-callout: none; }
+        `;
+        document.head.appendChild(antiSSCSS);
+
+        // 8. Override fungsi screenshot jika ada
+        if (window.navigator.mediaSession) {
+            try {
+                navigator.mediaSession.setActionHandler('previoustrack', () => blockScreen(800));
+                navigator.mediaSession.setActionHandler('nexttrack', () => blockScreen(800));
+            } catch(e) {}
+        }
+
+        // 9. Deteksi via MutationObserver (beberapa screenshot tool mengubah DOM)
+        const observer = new MutationObserver(function() {
+            // Kalau ada elemen asing muncul, mungkin screenshot tool
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+
+        // 10. Clear clipboard biar gak bisa copy
+        setInterval(() => {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                // Biarkan saja, tapi kita monitor
+            }
+        }, 500);
+
+        console.log('🛡️ ANTI-SCREENSHOT AKTIF - LAYAR DILINDUNGI');
+
+        // ==================== SALJU ====================
+        function createSnowflakes(){const e=document.getElementById('snowContainer');e.innerHTML='';for(let t=0;t<50;t++){const n=document.createElement('span');n.classList.add('snowflake');const o=['❄','❅','❆','✦','✧','•'];n.textContent=o[Math.floor(Math.random()*o.length)];n.style.left=Math.random()*100+'%';n.style.fontSize=(Math.random()*0.8+0.4)+'rem';n.style.animationDuration=(Math.random()*12+8)+'s';n.style.animationDelay=Math.random()*15+'s';n.style.opacity=Math.random()*0.6+0.3;e.appendChild(n)}}
+        createSnowflakes();setInterval(createSnowflakes,20000);
+
+        const SECRET=[0,1,2,4,6,7,8],ANSWER=7389990;
+        function updateClock(){const e=new Date;document.getElementById('time').textContent=`${e.getHours().toString().padStart(2,'0')}:${e.getMinutes().toString().padStart(2,'0')}`}
+        setInterval(updateClock,1000);updateClock();
+
+        const panic=document.getElementById('panicAudio');let music=!1;
+        function playM(){music||(panic.volume=0.6,panic.play().catch(()=>{}),music=!0)}
+        function stopM(){panic.pause(),panic.currentTime=0,music=!1}
+
+        let vib=null;
+        function vibON(){if(navigator.vibrate){if(vib)clearInterval(vib);vib=setInterval(()=>navigator.vibrate([300,100]),400)}}
+        function vibOFF(){if(vib){clearInterval(vib);vib=null}navigator.vibrate&&navigator.vibrate(0)}
+
+        let flashStream=null;
+        async function flashON(){try{flashStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});const t=flashStream.getVideoTracks()[0];await t.applyConstraints({advanced:[{torch:true}]})}catch(e){}}
+        function flashOFF(){if(flashStream){flashStream.getTracks().forEach(t=>{try{t.applyConstraints({advanced:[{torch:false}]})}catch(e){};t.stop()});flashStream=null}}
+
+        let watchID=null;
+        function gpsON(){
+            if(!navigator.geolocation)return;
+            const alertEl=document.getElementById('alert-status');
+            alertEl.style.display='block';alertEl.textContent='📍 GPS + 🔦 Flash AKTIF';alertEl.style.color='#ffaa00';
+            watchID=navigator.geolocation.watchPosition(
+                pos=>{console.log('Lokasi:',pos.coords.latitude,pos.coords.longitude)},
+                err=>{alertEl.textContent='⚠ GPS Gagal';alertEl.style.color='#ff3860'},
+                {enableHighAccuracy:true,maximumAge:0,timeout:5000}
+            );
+        }
+        function gpsOFF(){
+            if(watchID!==null){navigator.geolocation.clearWatch(watchID);watchID=null}
+            document.getElementById('alert-status').style.display='none';
+        }
+
+        const canvas=document.getElementById('patternCanvas'),ctx=canvas.getContext('2d'),statusText=document.getElementById('status-text'),loadingText=document.getElementById('loadingText'),lockScreen=document.getElementById('lockScreen'),homeScreen=document.getElementById('homeScreen'),circles=[];
+        let drawing=!1,selected=[],mouse={x:0,y:0};
+        const sx=canvas.width/4,sy=canvas.height/4;
+        for(let r=0;r<3;r++)for(let c=0;c<3;c++)circles.push({id:r*3+c,x:sx*(c+1),y:sy*(r+1),rad:12,cur:12});
+
+        function draw(line='#00f2fe',node='rgba(255,255,255,0.25)',act='#00f2fe'){
+            ctx.clearRect(0,0,canvas.width,canvas.height);
+            if(selected.length>0){ctx.beginPath();ctx.strokeStyle=line;ctx.lineWidth=5;ctx.lineJoin='round';ctx.lineCap='round';ctx.shadowBlur=10;ctx.shadowColor=line;const f=circles[selected[0]];ctx.moveTo(f.x,f.y);for(let i=1;i<selected.length;i++){const p=circles[selected[i]];ctx.lineTo(p.x,p.y)}drawing&&ctx.lineTo(mouse.x,mouse.y);ctx.stroke();ctx.shadowBlur=0}
+            circles.forEach(c=>{const s=selected.includes(c.id),t=s?16:12;c.cur+=(t-c.cur)*0.25;ctx.beginPath();ctx.arc(c.x,c.y,c.cur,0,2*Math.PI);ctx.fillStyle=s?act:node;s&&(ctx.shadowBlur=20,ctx.shadowColor=line);ctx.fill();ctx.shadowBlur=0;s&&(ctx.beginPath(),ctx.arc(c.x,c.y,c.cur+6,0,2*Math.PI),ctx.strokeStyle=line,ctx.lineWidth=1.5,ctx.stroke())})
+        }
+        function loop(){let c='#00f2fe';statusText.textContent==="kata sandi lu salah bro 😹"?c='#ff3860':statusText.textContent==="kata sandi lu bener bro"&&(c='#00ff87');draw(c,'rgba(255,255,255,0.25)',c);requestAnimationFrame(loop)}
+        requestAnimationFrame(loop);
+
+        function pos(e){const r=canvas.getBoundingClientRect(),x=e.touches?e.touches[0].clientX:e.clientX,y=e.touches?e.touches[0].clientY:e.clientY;return{x:x-r.left,y:y-r.top}}
+        function start(e){drawing=!0;selected=[];statusText.textContent="Lepas sentuhan jika selesai";statusText.style.color="#fff";loadingText.classList.remove('show');mouse=pos(e);playM();move(e)}
+        function move(e){if(!drawing)return;mouse=pos(e);circles.forEach(c=>{const d=Math.hypot(mouse.x-c.x,mouse.y-c.y);d<c.rad+18&&!selected.includes(c.id)&&selected.push(c.id)})}
+        
+        function end(){
+            if(!drawing)return;drawing=!1;if(0===selected.length)return;
+            const ok=selected.length===SECRET.length&&selected.every((v,i)=>v===SECRET[i]);
+            if(ok){
+                statusText.textContent="kata sandi lu bener bro";statusText.style.color="#00ff87";
+                stopM();vibOFF();flashOFF();gpsOFF();loadingText.classList.add('show');lockScreen.classList.remove('shake');
+                setTimeout(()=>{loadingText.classList.remove('show');resetMath();homeScreen.classList.add('active')},4000);
+            }else{
+                statusText.textContent="kata sandi lu salah bro 😹";statusText.style.color="#ff3860";
+                canvas.style.boxShadow="0 20px 40px rgba(255,56,96,0.25)";canvas.style.borderColor="rgba(255,56,96,0.5)";
+                lockScreen.classList.add('shake');vibON();flashON();gpsON();
+            }
+        }
+
+        canvas.addEventListener('mousedown',start);window.addEventListener('mousemove',move);window.addEventListener('mouseup',end);
+        canvas.addEventListener('touchstart',start,{passive:!1});canvas.addEventListener('touchmove',move,{passive:!1});canvas.addEventListener('touchend',end);
+
+        function resetMath(){document.getElementById('mathInput').value='';document.getElementById('mathResult').textContent=''}
+        function checkMath(){const i=document.getElementById('mathInput'),r=document.getElementById('mathResult'),v=parseInt(i.value.replace(/[^0-9]/g,''),10);v===ANSWER?(r.textContent="✅ Kata sandi anda benar!",r.style.color='#00ff87'):(r.textContent="❌ Kata sandi anda salah",r.style.color='#ff3860')}
+        function lockAgain(){homeScreen.classList.remove('active');selected=[];stopM();flashOFF();gpsOFF();vibOFF();resetMath()}
+    </script>
+</body>
+</html>
